@@ -118,6 +118,19 @@
     padding: 8px 2px;
   }
 
+  .subcategory-group {
+    margin-top: 14px;
+    padding-right: 16px;
+    border-right: 2px solid var(--border);
+  }
+
+  .subcategory-heading {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
   .bookmark-list {
     display: flex;
     flex-direction: column;
@@ -249,6 +262,11 @@
       <input type="text" id="customCategory" name="customCategory" placeholder="הקלד קטגוריה...">
     </div>
 
+    <div class="field">
+      <label for="subcategory">תת קטגוריה (אופציונלי)</label>
+      <input type="text" id="subcategory" name="subcategory" placeholder="הקלד נושא, לדוגמה: React">
+    </div>
+
     <div class="form-actions">
       <button type="submit" id="submitBtn">הוסף Bookmark</button>
       <button type="button" id="cancelEditBtn" class="cancel-btn" style="display: none;">ביטול</button>
@@ -271,6 +289,7 @@
   const cancelEditBtn = document.getElementById("cancelEditBtn");
   const titleInput = document.getElementById("title");
   const urlInput = document.getElementById("url");
+  const subcategoryInput = document.getElementById("subcategory");
 
   let editingId = null;
 
@@ -314,56 +333,88 @@
         emptyMsg.textContent = "אין סימניות";
         section.appendChild(emptyMsg);
       } else {
-        const list = document.createElement("div");
-        list.className = "bookmark-list";
+        const noSubcategory = items.filter((item) => !item.subcategory);
+        const subcategoryOrder = [];
+        const subcategoryGroups = {};
 
         items.forEach((item) => {
-          const card = document.createElement("div");
-          card.className = "bookmark-card";
-
-          const info = document.createElement("div");
-          info.className = "bookmark-info";
-
-          const title = document.createElement("div");
-          title.className = "bookmark-title";
-          title.textContent = item.title;
-
-          const link = document.createElement("a");
-          link.className = "bookmark-url";
-          link.href = item.url;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          link.textContent = item.url;
-
-          info.appendChild(title);
-          info.appendChild(link);
-
-          const actions = document.createElement("div");
-          actions.className = "card-actions";
-
-          const editBtn = document.createElement("button");
-          editBtn.className = "edit-btn";
-          editBtn.textContent = "עריכה";
-          editBtn.addEventListener("click", () => startEdit(item));
-
-          const deleteBtn = document.createElement("button");
-          deleteBtn.className = "delete-btn";
-          deleteBtn.textContent = "מחק";
-          deleteBtn.addEventListener("click", () => deleteBookmark(item.id));
-
-          actions.appendChild(editBtn);
-          actions.appendChild(deleteBtn);
-
-          card.appendChild(info);
-          card.appendChild(actions);
-          list.appendChild(card);
+          if (!item.subcategory) return;
+          if (!subcategoryGroups[item.subcategory]) {
+            subcategoryGroups[item.subcategory] = [];
+            subcategoryOrder.push(item.subcategory);
+          }
+          subcategoryGroups[item.subcategory].push(item);
         });
 
-        section.appendChild(list);
+        if (noSubcategory.length > 0) {
+          section.appendChild(buildBookmarkList(noSubcategory));
+        }
+
+        subcategoryOrder.forEach((subcat) => {
+          const group = document.createElement("div");
+          group.className = "subcategory-group";
+
+          const subHeading = document.createElement("div");
+          subHeading.className = "subcategory-heading";
+          subHeading.textContent = `${subcat} (${subcategoryGroups[subcat].length})`;
+          group.appendChild(subHeading);
+
+          group.appendChild(buildBookmarkList(subcategoryGroups[subcat]));
+          section.appendChild(group);
+        });
       }
 
       bookmarksContainer.appendChild(section);
     });
+  }
+
+  function buildBookmarkList(items) {
+    const list = document.createElement("div");
+    list.className = "bookmark-list";
+
+    items.forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "bookmark-card";
+
+      const info = document.createElement("div");
+      info.className = "bookmark-info";
+
+      const title = document.createElement("div");
+      title.className = "bookmark-title";
+      title.textContent = item.title;
+
+      const link = document.createElement("a");
+      link.className = "bookmark-url";
+      link.href = item.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = item.url;
+
+      info.appendChild(title);
+      info.appendChild(link);
+
+      const actions = document.createElement("div");
+      actions.className = "card-actions";
+
+      const editBtn = document.createElement("button");
+      editBtn.className = "edit-btn";
+      editBtn.textContent = "עריכה";
+      editBtn.addEventListener("click", () => startEdit(item));
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.className = "delete-btn";
+      deleteBtn.textContent = "מחק";
+      deleteBtn.addEventListener("click", () => deleteBookmark(item.id));
+
+      actions.appendChild(editBtn);
+      actions.appendChild(deleteBtn);
+
+      card.appendChild(info);
+      card.appendChild(actions);
+      list.appendChild(card);
+    });
+
+    return list;
   }
 
   categorySelect.addEventListener("change", () => {
@@ -376,6 +427,7 @@
     titleInput.value = item.title;
     urlInput.value = item.url;
     categorySelect.value = item.category;
+    subcategoryInput.value = item.subcategory || "";
     customCategoryField.style.display = "none";
     submitBtn.textContent = "עדכן Bookmark";
     cancelEditBtn.style.display = "inline-block";
@@ -399,6 +451,7 @@
     const title = titleInput.value.trim();
     const url = urlInput.value.trim();
     const category = categorySelect.value;
+    const subcategory = subcategoryInput.value.trim();
 
     if (!title || !url) return;
 
@@ -410,9 +463,16 @@
         target.title = title;
         target.url = url;
         target.category = category;
+        target.subcategory = subcategory;
       }
     } else {
-      bookmarks.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, title, url, category });
+      bookmarks.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        title,
+        url,
+        category,
+        subcategory,
+      });
     }
 
     saveBookmarks(bookmarks);
