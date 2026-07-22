@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ניהול Bookmarks</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card-bg: #ffffff;
+    --primary: #4f46e5;
+    --primary-dark: #4338ca;
+    --text: #1f2333;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --shadow: 0 2px 8px rgba(17, 24, 39, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Heebo", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 32px 16px 64px;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    margin-bottom: 24px;
+    color: var(--text);
+  }
+
+  form {
+    background: var(--card-bg);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  input[type="text"],
+  input[type="url"],
+  select {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    background: #fafafa;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  input[type="text"]:focus,
+  input[type="url"]:focus,
+  select:focus {
+    border-color: var(--primary);
+    background: #fff;
+  }
+
+  button {
+    align-self: flex-start;
+    padding: 10px 24px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  button:hover {
+    background: var(--primary-dark);
+  }
+
+  .category-section {
+    margin-bottom: 28px;
+  }
+
+  .category-heading {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--text);
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .empty-msg {
+    color: var(--muted);
+    font-size: 14px;
+    font-style: italic;
+    padding: 8px 2px;
+  }
+
+  .bookmark-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .bookmark-card {
+    background: var(--card-bg);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .bookmark-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .delete-btn,
+  .edit-btn {
+    align-self: flex-start;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid;
+  }
+
+  .delete-btn {
+    background: #fef2f2;
+    color: #dc2626;
+    border-color: #fecaca;
+  }
+
+  .delete-btn:hover {
+    background: #fee2e2;
+  }
+
+  .edit-btn {
+    background: #eef2ff;
+    color: var(--primary);
+    border-color: #c7d2fe;
+  }
+
+  .edit-btn:hover {
+    background: #e0e7ff;
+  }
+
+  .form-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .cancel-btn {
+    background: none;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .cancel-btn:hover {
+    background: #f3f4f6;
+  }
+
+  .bookmark-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .bookmark-url {
+    font-size: 13px;
+    color: var(--primary);
+    text-decoration: none;
+    word-break: break-all;
+  }
+
+  .bookmark-url:hover {
+    text-decoration: underline;
+  }
+
+  #customCategoryField {
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>ניהול Bookmarks</h1>
+
+  <form id="bookmarkForm">
+    <div class="field">
+      <label for="title">Title</label>
+      <input type="text" id="title" name="title" required>
+    </div>
+
+    <div class="field">
+      <label for="url">URL</label>
+      <input type="url" id="url" name="url" required>
+    </div>
+
+    <div class="field">
+      <label for="category">Category</label>
+      <select id="category" name="category">
+        <option value="Work">Work</option>
+        <option value="Personal">Personal</option>
+        <option value="Learning">Learning</option>
+        <option value="Entertainment">Entertainment</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="field" id="customCategoryField">
+      <label for="customCategory">קטגוריה מותאמת אישית</label>
+      <input type="text" id="customCategory" name="customCategory" placeholder="הקלד קטגוריה...">
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" id="submitBtn">הוסף Bookmark</button>
+      <button type="button" id="cancelEditBtn" class="cancel-btn" style="display: none;">ביטול</button>
+    </div>
+  </form>
+
+  <div id="bookmarksContainer"></div>
+</div>
+
+<script>
+  const STORAGE_KEY = "bookmarks";
+  const CATEGORY_ORDER = ["Work", "Personal", "Learning", "Entertainment", "Other"];
+
+  const form = document.getElementById("bookmarkForm");
+  const categorySelect = document.getElementById("category");
+  const customCategoryField = document.getElementById("customCategoryField");
+  const customCategoryInput = document.getElementById("customCategory");
+  const bookmarksContainer = document.getElementById("bookmarksContainer");
+  const submitBtn = document.getElementById("submitBtn");
+  const cancelEditBtn = document.getElementById("cancelEditBtn");
+  const titleInput = document.getElementById("title");
+  const urlInput = document.getElementById("url");
+
+  let editingId = null;
+
+  function loadBookmarks() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveBookmarks(bookmarks) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(bookmarks));
+  }
+
+  function deleteBookmark(id) {
+    const bookmarks = loadBookmarks().filter((b) => b.id !== id);
+    saveBookmarks(bookmarks);
+    render();
+  }
+
+  function render() {
+    const bookmarks = loadBookmarks();
+    bookmarksContainer.innerHTML = "";
+
+    CATEGORY_ORDER.forEach((category) => {
+      const items = bookmarks.filter((b) => b.category === category);
+
+      const section = document.createElement("div");
+      section.className = "category-section";
+
+      const heading = document.createElement("div");
+      heading.className = "category-heading";
+      heading.textContent = `${category} (${items.length})`;
+      section.appendChild(heading);
+
+      if (items.length === 0) {
+        const emptyMsg = document.createElement("div");
+        emptyMsg.className = "empty-msg";
+        emptyMsg.textContent = "אין סימניות";
+        section.appendChild(emptyMsg);
+      } else {
+        const list = document.createElement("div");
+        list.className = "bookmark-list";
+
+        items.forEach((item) => {
+          const card = document.createElement("div");
+          card.className = "bookmark-card";
+
+          const info = document.createElement("div");
+          info.className = "bookmark-info";
+
+          const title = document.createElement("div");
+          title.className = "bookmark-title";
+          title.textContent = item.title;
+
+          const link = document.createElement("a");
+          link.className = "bookmark-url";
+          link.href = item.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = item.url;
+
+          info.appendChild(title);
+          info.appendChild(link);
+
+          const actions = document.createElement("div");
+          actions.className = "card-actions";
+
+          const editBtn = document.createElement("button");
+          editBtn.className = "edit-btn";
+          editBtn.textContent = "עריכה";
+          editBtn.addEventListener("click", () => startEdit(item));
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.className = "delete-btn";
+          deleteBtn.textContent = "מחק";
+          deleteBtn.addEventListener("click", () => deleteBookmark(item.id));
+
+          actions.appendChild(editBtn);
+          actions.appendChild(deleteBtn);
+
+          card.appendChild(info);
+          card.appendChild(actions);
+          list.appendChild(card);
+        });
+
+        section.appendChild(list);
+      }
+
+      bookmarksContainer.appendChild(section);
+    });
+  }
+
+  categorySelect.addEventListener("change", () => {
+    customCategoryField.style.display = categorySelect.value === "Other" ? "flex" : "none";
+    customCategoryInput.required = categorySelect.value === "Other";
+  });
+
+  function startEdit(item) {
+    editingId = item.id;
+    titleInput.value = item.title;
+    urlInput.value = item.url;
+    categorySelect.value = item.category;
+    customCategoryField.style.display = "none";
+    submitBtn.textContent = "עדכן Bookmark";
+    cancelEditBtn.style.display = "inline-block";
+    form.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function stopEdit() {
+    editingId = null;
+    form.reset();
+    customCategoryField.style.display = "none";
+    customCategoryInput.required = false;
+    submitBtn.textContent = "הוסף Bookmark";
+    cancelEditBtn.style.display = "none";
+  }
+
+  cancelEditBtn.addEventListener("click", stopEdit);
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+
+    const title = titleInput.value.trim();
+    const url = urlInput.value.trim();
+    const category = categorySelect.value;
+
+    if (!title || !url) return;
+
+    const bookmarks = loadBookmarks();
+
+    if (editingId) {
+      const target = bookmarks.find((b) => b.id === editingId);
+      if (target) {
+        target.title = title;
+        target.url = url;
+        target.category = category;
+      }
+    } else {
+      bookmarks.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, title, url, category });
+    }
+
+    saveBookmarks(bookmarks);
+    stopEdit();
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
